@@ -1,0 +1,374 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Chirper - Micro-Blogging Platform</title>
+    <style>
+        /* --- Custom Design System --- */
+        :root {
+            --bg-app: #000000;
+            --bg-primary: #121212;
+            --bg-secondary: #1e1e1e;
+            --bg-hover: #2a2a2a;
+            --text-main: #e0e0e0;
+            --text-muted: #777;
+            --accent: #10b981; /* Neon Emerald instead of Twitter Blue */
+            --accent-glow: rgba(16, 185, 129, 0.2);
+            --danger: #ef4444;
+            --border: #2a2a2a;
+            --radius-lg: 20px;
+            --radius-md: 12px;
+        }
+
+        * { box-sizing: border-box; margin: 0; padding: 0; font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif; }
+        body { background-color: var(--bg-app); color: var(--text-main); }
+        
+        a { text-decoration: none; color: inherit; }
+
+        /* Main 3-Column Layout */
+        .app-container {
+            display: grid;
+            grid-template-columns: 275px 1fr 350px;
+            max-width: 1280px;
+            margin: 0 auto;
+            min-height: 100vh;
+            border-left: 1px solid var(--border);
+            border-right: 1px solid var(--border);
+        }
+
+        /* Left Sidebar */
+        .sidebar-left {
+            padding: 2rem 1.5rem;
+            position: sticky;
+            top: 0;
+            height: 100vh;
+            display: flex;
+            flex-direction: column;
+        }
+        .logo { font-size: 1.8rem; font-weight: 900; margin-bottom: 2rem; display: flex; align-items: center; gap: 0.5rem; }
+        .logo-icon { color: var(--accent); font-size: 2rem; }
+
+        .nav-link {
+            display: flex; align-items: center; gap: 1.2rem; padding: 1rem; border-radius: var(--radius-md);
+            font-size: 1.2rem; font-weight: 500; transition: 0.2s; margin-bottom: 0.5rem; cursor: pointer;
+        }
+        .nav-link:hover { background-color: var(--bg-hover); color: var(--accent); }
+        .nav-link.active { color: var(--accent); font-weight: 700; }
+        .nav-icon { font-size: 1.5rem; width: 30px; text-align: center; }
+
+        .btn-chirp {
+            margin-top: 1.5rem; width: 100%; padding: 1rem; background-color: var(--accent); color: #000;
+            border: none; border-radius: 9999px; font-size: 1.1rem; font-weight: 700; cursor: pointer; transition: 0.2s;
+        }
+        .btn-chirp:hover { background-color: #0ea472; transform: scale(1.02); }
+
+        .user-profile-card {
+            margin-top: auto; display: flex; align-items: center; gap: 0.8rem; padding: 1rem;
+            border-radius: var(--radius-md); cursor: pointer;
+        }
+        .user-profile-card:hover { background-color: var(--bg-hover); }
+        .avatar-sm { width: 40px; height: 40px; border-radius: 50%; background: var(--accent); display: flex; align-items: center; justify-content: center; font-weight: bold; color: #000; }
+
+        /* Center Feed */
+        .feed { border-left: 1px solid var(--border); border-right: 1px solid var(--border); min-height: 100vh; }
+        .feed-header { padding: 1rem 1.5rem; font-size: 1.3rem; font-weight: 800; position: sticky; top: 0; background: rgba(0,0,0,0.85); backdrop-filter: blur(10px); z-index: 10; border-bottom: 1px solid var(--border); }
+        
+        .compose-box { padding: 1.5rem; border-bottom: 1px solid var(--border); display: flex; gap: 1rem; }
+        .compose-input { flex: 1; background: transparent; border: none; color: var(--text-main); font-size: 1.2rem; outline: none; resize: none; min-height: 80px; }
+        .compose-input::placeholder { color: var(--text-muted); }
+        
+        .compose-actions { display: flex; justify-content: space-between; align-items: center; margin-top: 1rem; padding-top: 1rem; border-top: 1px solid var(--border); }
+        .compose-icons span { margin-right: 1rem; cursor: pointer; color: var(--accent); }
+        .char-count { font-size: 0.9rem; color: var(--text-muted); margin-right: 1rem; }
+        .char-count.over { color: var(--danger); font-weight: bold; }
+        
+        .btn-post { padding: 0.6rem 1.5rem; background-color: var(--accent); color: #000; border: none; border-radius: 9999px; font-weight: 700; cursor: pointer; opacity: 0.5; transition: 0.2s; }
+        .btn-post.active { opacity: 1; }
+        .btn-post.active:hover { background-color: #0ea472; }
+
+        /* Post Card */
+        .post-card { padding: 1.5rem; border-bottom: 1px solid var(--border); display: flex; gap: 1rem; transition: background 0.2s; }
+        .post-card:hover { background-color: rgba(255,255,255,0.02); }
+        
+        .post-content { flex: 1; }
+        .post-header { display: flex; align-items: center; gap: 0.5rem; margin-bottom: 0.5rem; }
+        .post-name { font-weight: 700; font-size: 1rem; }
+        .post-handle { color: var(--text-muted); font-size: 0.9rem; }
+        .post-time { color: var(--text-muted); font-size: 0.9rem; }
+        .post-dot { color: var(--text-muted); }
+        
+        .post-text { font-size: 1.05rem; line-height: 1.5; margin-bottom: 1rem; word-wrap: break-word; }
+        
+        .post-actions { display: flex; justify-content: space-between; max-width: 450px; color: var(--text-muted); }
+        .action-btn { display: flex; align-items: center; gap: 0.5rem; background: none; border: none; color: var(--text-muted); padding: 0.5rem; border-radius: 9999px; cursor: pointer; font-size: 0.9rem; transition: 0.2s; }
+        .action-btn:hover { background-color: var(--bg-hover); color: var(--accent); }
+        .action-btn.liked { color: var(--danger); }
+        .action-btn.liked:hover { background-color: rgba(239, 68, 68, 0.1); }
+
+        /* Right Sidebar */
+        .sidebar-right { padding: 1.5rem; position: sticky; top: 0; height: 100vh; overflow-y: auto; }
+        .search-bar { width: 100%; padding: 0.8rem 1.2rem; border-radius: 9999px; background-color: var(--bg-secondary); border: 1px solid var(--border); color: var(--text-main); font-size: 0.95rem; outline: none; margin-bottom: 1.5rem; }
+        .search-bar:focus { border-color: var(--accent); box-shadow: 0 0 0 2px var(--accent-glow); }
+
+        .widget { background-color: var(--bg-secondary); border-radius: var(--radius-lg); padding: 1.5rem; margin-bottom: 1.5rem; }
+        .widget-title { font-size: 1.2rem; font-weight: 800; margin-bottom: 1.5rem; }
+        
+        .trend-item { margin-bottom: 1rem; cursor: pointer; }
+        .trend-category { font-size: 0.85rem; color: var(--text-muted); }
+        .trend-name { font-weight: 700; margin: 0.2rem 0; }
+        .trend-posts { font-size: 0.85rem; color: var(--text-muted); }
+
+        .follow-item { display: flex; justify-content: space-between; align-items: center; margin-bottom: 1rem; }
+        .follow-info h4 { font-size: 0.95rem; font-weight: 700; }
+        .follow-info p { font-size: 0.85rem; color: var(--text-muted); }
+        .btn-follow { padding: 0.4rem 1rem; background-color: transparent; color: var(--text-main); border: 1px solid var(--border); border-radius: 9999px; font-weight: 700; cursor: pointer; transition: 0.2s; }
+        .btn-follow:hover { background-color: var(--accent); color: #000; border-color: var(--accent); }
+
+        /* Responsive */
+        @media (max-width: 1100px) { .sidebar-right { display: none; } }
+        @media (max-width: 800px) {
+            .app-container { grid-template-columns: 1fr; }
+            .sidebar-left { display: none; }
+            .feed { border: none; }
+        }
+    </style>
+</head>
+<body>
+
+    <div class="app-container">
+        <!-- Left Sidebar -->
+        <nav class="sidebar-left">
+            <div class="logo">
+                <span class="logo-icon">✦</span> Chirper
+            </div>
+            <a href="#" class="nav-link active"><span class="nav-icon">🏠</span> Home</a>
+            <a href="#" class="nav-link"><span class="nav-icon">🔍</span> Explore</a>
+            <a href="#" class="nav-link"><span class="nav-icon">🔔</span> Notifications</a>
+            <a href="#" class="nav-link"><span class="nav-icon">✉️</span> Messages</a>
+            <a href="#" class="nav-link"><span class="nav-icon">📌</span> Bookmarks</a>
+            <a href="#" class="nav-link"><span class="nav-icon">👤</span> Profile</a>
+            <button class="btn-chirp">Chirp</button>
+            
+            <div class="user-profile-card">
+                <div class="avatar-sm">J</div>
+                <div>
+                    <div style="font-weight: 700; font-size: 0.95rem;">Jane Doe</div>
+                    <div style="color: var(--text-muted); font-size: 0.85rem;">@janedoe_dev</div>
+                </div>
+            </div>
+        </nav>
+
+        <!-- Center Feed -->
+        <main class="feed">
+            <div class="feed-header">Home</div>
+            
+            <div class="compose-box">
+                <div class="avatar-sm">J</div>
+                <div style="flex: 1;">
+                    <textarea id="compose-input" class="compose-input" placeholder="What's happening?" maxlength="220"></textarea>
+                    <div class="compose-actions">
+                        <div class="compose-icons">
+                            <span>🖼️</span><span>📈</span><span>😊</span><span>📍</span>
+                        </div>
+                        <div style="display: flex; align-items: center;">
+                            <span id="char-counter" class="char-count">220</span>
+                            <button id="post-btn" class="btn-post" disabled>Post</button>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <div id="feed-container">
+                <!-- Injected by JS -->
+            </div>
+        </main>
+
+        <!-- Right Sidebar -->
+        <aside class="sidebar-right">
+            <input type="text" class="search-bar" placeholder="Search Chirper">
+            
+            <div class="widget">
+                <h2 class="widget-title">Trends for you</h2>
+                <div class="trend-item">
+                    <div class="trend-category">Technology - Trending</div>
+                    <div class="trend-name">#WebDev</div>
+                    <div class="trend-posts">12.4K Chirps</div>
+                </div>
+                <div class="trend-item">
+                    <div class="trend-category">Programming - Trending</div>
+                    <div class="trend-name">JavaScript</div>
+                    <div class="trend-posts">45.2K Chirps</div>
+                </div>
+                <div class="trend-item">
+                    <div class="trend-category">Design - Trending</div>
+                    <div class="trend-name">UI/UX</div>
+                    <div class="trend-posts">8.1K Chirps</div>
+                </div>
+            </div>
+
+            <div class="widget">
+                <h2 class="widget-title">Who to follow</h2>
+                <div class="follow-item">
+                    <div class="follow-info">
+                        <h4>CodeMaster</h4>
+                        <p>@codemaster</p>
+                    </div>
+                    <button class="btn-follow">Follow</button>
+                </div>
+                <div class="follow-item">
+                    <div class="follow-info">
+                        <h4>TechGuru</h4>
+                        <p>@techguru_official</p>
+                    </div>
+                    <button class="btn-follow">Follow</button>
+                </div>
+            </div>
+        </aside>
+    </div>
+
+    <script>
+        // --- DATA LAYER ---
+        // Mock database in memory
+        let posts = [
+            { 
+                id: 1, user: 'Alex Turner', handle: '@alexturner', avatar: 'A',
+                content: 'Just finished building a fully responsive CSS grid layout without any frameworks. Pure CSS is incredibly powerful once you get the hang of it! 🚀 #WebDev #CSS',
+                likes: 45, liked: false, comments: 3, reposts: 5, time: '2h'
+            },
+            { 
+                id: 2, user: 'Sarah Jenkins', handle: '@sarahcodes', avatar: 'S',
+                content: 'Hot take: TypeScript is not strictly necessary for small personal projects, but it is absolutely essential for large enterprise codebases. Fight me. 🥊',
+                likes: 182, liked: false, comments: 45, reposts: 12, time: '4h'
+            },
+            { 
+                id: 3, user: 'Dev Humor', handle: '@devhumor', avatar: 'D',
+                content: '"It works on my machine"\n\n— Every developer before pushing code that breaks the production server.',
+                likes: 1024, liked: true, comments: 120, reposts: 340, time: '8h'
+            }
+        ];
+        
+        let nextId = 4;
+
+        // --- DOM ELEMENTS ---
+        const feedContainer = document.getElementById('feed-container');
+        const composeInput = document.getElementById('compose-input');
+        const postBtn = document.getElementById('post-btn');
+        const charCounter = document.getElementById('char-counter');
+
+        // --- EVENT LISTENERS ---
+        composeInput.addEventListener('input', () => {
+            const length = composeInput.value.length;
+            const maxLength = 220;
+            charCounter.textContent = maxLength - length;
+            
+            if (length > maxLength - 20) {
+                charCounter.classList.add('over');
+            } else {
+                charCounter.classList.remove('over');
+            }
+
+            if (length > 0 && length <= maxLength) {
+                postBtn.disabled = false;
+                postBtn.classList.add('active');
+            } else {
+                postBtn.disabled = true;
+                postBtn.classList.remove('active');
+            }
+        });
+
+        postBtn.addEventListener('click', createPost);
+
+        // --- CORE FUNCTIONS ---
+
+        function createPost() {
+            const content = composeInput.value.trim();
+            if (!content) return;
+
+            const newPost = {
+                id: nextId++,
+                user: 'Jane Doe',
+                handle: '@janedoe_dev',
+                avatar: 'J',
+                content: content,
+                likes: 0,
+                liked: false,
+                comments: 0,
+                reposts: 0,
+                time: 'now'
+            };
+
+            // Add to beginning of array
+            posts.unshift(newPost);
+            
+            // Re-render feed
+            renderFeed();
+
+            // Reset compose box
+            composeInput.value = '';
+            charCounter.textContent = '220';
+            charCounter.classList.remove('over');
+            postBtn.disabled = true;
+            postBtn.classList.remove('active');
+        }
+
+        function toggleLike(postId) {
+            // Find the post and toggle its state
+            const post = posts.find(p => p.id === postId);
+            if (post) {
+                post.liked = !post.liked;
+                post.likes += post.liked ? 1 : -1;
+                
+                // Update only the specific button to avoid scrolling issues or losing focus
+                const btn = document.querySelector(`[data-like-id="${postId}"]`);
+                const countEl = document.querySelector(`[data-like-count-id="${postId}"]`);
+                
+                if (btn && countEl) {
+                    if (post.liked) {
+                        btn.classList.add('liked');
+                        btn.innerHTML = '❤️';
+                    } else {
+                        btn.classList.remove('liked');
+                        btn.innerHTML = '🤍';
+                    }
+                    countEl.textContent = post.likes;
+                }
+            }
+        }
+
+        function renderFeed() {
+            feedContainer.innerHTML = posts.map(post => `
+                <article class="post-card">
+                    <div class="avatar-sm">${post.avatar}</div>
+                    <div class="post-content">
+                        <div class="post-header">
+                            <span class="post-name">${post.user}</span>
+                            <span class="post-handle">${post.handle}</span>
+                            <span class="post-dot">·</span>
+                            <span class="post-time">${post.time}</span>
+                        </div>
+                        <div class="post-text">${post.content.replace(/\n/g, '<br>')}</div>
+                        <div class="post-actions">
+                            <button class="action-btn">
+                                💬 <span>${post.comments}</span>
+                            </button>
+                            <button class="action-btn">
+                                🔁 <span>${post.reposts}</span>
+                            </button>
+                            <button class="action-btn ${post.liked ? 'liked' : ''}" data-like-id="${post.id}" onclick="toggleLike(${post.id})">
+                                ${post.liked ? '❤️' : '🤍'} <span data-like-count-id="${post.id}">${post.likes}</span>
+                            </button>
+                            <button class="action-btn">
+                                🔗
+                            </button>
+                        </div>
+                    </div>
+                </article>
+            `).join('');
+        }
+
+        // Initial render on page load
+        renderFeed();
+    </script>
+</body>
+</html>
